@@ -10,6 +10,7 @@ import {
   ListChecks,
   Table2,
   Target,
+  UserCheck,
   Users,
   Settings,
   Wallet,
@@ -26,6 +27,7 @@ const ICON_CLS = "h-[17px] w-[17px]";
 export const NAV: { view: CrmView; icon: ReactNode; label: string }[] = [
   { view: "dashboard", icon: <LayoutDashboard className={ICON_CLS} strokeWidth={1.9} />, label: "Dashboard" },
   { view: "daily", icon: <CalendarClock className={ICON_CLS} strokeWidth={1.9} />, label: "Daily Follow-up" },
+  { view: "assigned", icon: <UserCheck className={ICON_CLS} strokeWidth={1.9} />, label: "Assigned Compliance" },
   { view: "master", icon: <Table2 className={ICON_CLS} strokeWidth={1.9} />, label: "Master P.O Sheet" },
   { view: "compliance", icon: <ListChecks className={ICON_CLS} strokeWidth={1.9} />, label: "Compliance Sheet" },
   { view: "target", icon: <Target className={ICON_CLS} strokeWidth={1.9} />, label: "Payment Target" },

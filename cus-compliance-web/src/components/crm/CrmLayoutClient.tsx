@@ -13,6 +13,7 @@ import type { CrmView } from "@/lib/crm/types";
 const ALLOWED: CrmView[] = [
   "dashboard",
   "daily",
+  "assigned",
   "master",
   "compliance",
   "target",

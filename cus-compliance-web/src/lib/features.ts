@@ -3,6 +3,7 @@ import type { UserRole } from "@/lib/roles";
 export const CRM_FEATURES = [
   "dashboard",
   "daily",
+  "assigned",
   "master",
   "compliance",
   "target",
@@ -19,6 +20,7 @@ export type CrmFeature = (typeof CRM_FEATURES)[number];
 export const FEATURE_LABELS: Record<CrmFeature, string> = {
   dashboard: "Dashboard",
   daily: "Daily Follow-up",
+  assigned: "Assigned Compliance",
   master: "Master P.O Sheet",
   compliance: "Compliance Sheet",
   target: "Payment Target",
@@ -34,6 +36,7 @@ export const FEATURE_LABELS: Record<CrmFeature, string> = {
 export const DEFAULT_COMPLIANCE_USER_FEATURES: CrmFeature[] = [
   "dashboard",
   "daily",
+  "assigned",
   "master",
   "compliance",
   "target",

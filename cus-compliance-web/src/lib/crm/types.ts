@@ -10,6 +10,7 @@ export type ContactMethod =
 export type CrmView =
   | "dashboard"
   | "daily"
+  | "assigned"
   | "master"
   | "compliance"
   | "target"

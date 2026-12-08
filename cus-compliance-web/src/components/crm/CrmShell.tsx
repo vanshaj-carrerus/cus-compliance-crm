@@ -18,6 +18,7 @@ import { SmartAssistModal } from "./modals/SmartAssistModal";
 import { WhatsAppModal } from "./modals/WhatsAppModal";
 import { Dashboard } from "./views/Dashboard";
 import { DailyFollowUp } from "./views/DailyFollowUp";
+import { AssignedCompliance } from "./views/AssignedCompliance";
 import { MasterSheet } from "./master/MasterSheet";
 import { Compliance } from "./views/Compliance";
 import { PaymentTarget } from "./views/PaymentTarget";
@@ -237,6 +238,7 @@ function CrmShellInner() {
     ? {
         dashboard: <Dashboard />,
         daily: <DailyFollowUp onWhatsApp={openWhatsApp} />,
+        assigned: <AssignedCompliance />,
         master: <MasterSheet />,
         compliance: <Compliance />,
         target: <PaymentTarget />,
