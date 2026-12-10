@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../AuthProvider";
 import { useCrm } from "../CrmProvider";
+import { sameAssignee, uniqueAssignees } from "@/lib/assignees";
 import {
   money,
   MONTHS,
@@ -211,7 +212,10 @@ export function Dashboard() {
   const { isAdmin, isComplianceAdminRole, canView } = useAuth();
   const showAdminMetrics = isComplianceAdminRole || isAdmin;
   const {
-    candidates,
+    candidates: allCandidates,
+    assignableUsers,
+    dailyFilters,
+    setDailyFilters,
     navigate,
     setDailyCategory,
     setActiveFilters,
@@ -222,6 +226,38 @@ export function Dashboard() {
   const [period, setPeriod] = useState<DashboardPeriod>(defaultDashboardPeriod);
   const [periodReady, setPeriodReady] = useState(false);
   const [runawayFloor, setRunawayFloor] = useState("");
+  /** Admin-only "view as": "" = every candidate, otherwise one user's. */
+  const [viewUser, setViewUser] = useState("");
+  const canPickUser = isComplianceAdminRole;
+  const userOptions = useMemo(
+    () => uniqueAssignees(assignableUsers),
+    [assignableUsers]
+  );
+  const activeUser = canPickUser ? viewUser : "";
+
+  /** Everything below reads this list, so one user's view stays consistent. */
+  const candidates = useMemo(
+    () =>
+      activeUser
+        ? allCandidates.filter((c) => sameAssignee(c.assignedTo, activeUser))
+        : allCandidates,
+    [allCandidates, activeUser]
+  );
+
+  const changeViewUser = (next: string) => {
+    // Drop the Daily-page filter this dashboard set for the previous user.
+    if (!next && sameAssignee(dailyFilters.assignedTo, viewUser)) {
+      setDailyFilters({ ...dailyFilters, assignedTo: undefined });
+    }
+    setViewUser(next);
+  };
+
+  /** Daily-page drill-down; carries the selected user over when there is one. */
+  const openDaily = (category: string) => {
+    setDailyCategory(category);
+    if (activeUser) setDailyFilters({ ...dailyFilters, assignedTo: activeUser });
+    navigate("daily");
+  };
 
   useEffect(() => {
     setPeriod(loadDashboardPeriod());
@@ -309,13 +345,16 @@ export function Dashboard() {
     } = {},
     smart?: string
   ) => {
-    setActiveFilters(filters);
+    setActiveFilters(
+      activeUser ? { ...filters, assignedTo: activeUser } : filters
+    );
     setSmartFilter(smart ? { type: smart } : null);
     navigate("master");
   };
 
   const openFloor = (floor: string) => {
-    setActiveFilters(floor === "Unknown" ? {} : { floor });
+    const base = floor === "Unknown" ? {} : { floor };
+    setActiveFilters(activeUser ? { ...base, assignedTo: activeUser } : base);
     setSmartFilter(null);
     navigate("master");
   };
@@ -384,6 +423,22 @@ export function Dashboard() {
 
       {/* ── Period filter ── */}
       <div className="dg-card dg-period dg-in" style={delay(60)}>
+        {canPickUser && (
+          <label className="period-field">
+            User
+            <select
+              value={viewUser}
+              onChange={(e) => changeViewUser(e.target.value)}
+            >
+              <option value="">All users</option>
+              {userOptions.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="period-field">
           Period
           <select
@@ -463,6 +518,9 @@ export function Dashboard() {
         )}
 
         <div className="dg-period-end">
+          {activeUser && (
+            <span className="dg-pill dg-tone-violet">User · {activeUser}</span>
+          )}
           <span className="dg-pill dg-tone-blue">
             Showing · {stats.periodLabel}
           </span>
@@ -521,10 +579,7 @@ export function Dashboard() {
             sub="Needs follow-up"
             tone="red"
             icon={<TriangleAlert className={ICO} strokeWidth={1.8} />}
-            onClick={() => {
-              setDailyCategory("overdue");
-              navigate("daily");
-            }}
+            onClick={() => openDaily("overdue")}
           />
         )}
         <KpiCard
@@ -608,10 +663,7 @@ export function Dashboard() {
           sub="Open follow-up queue"
           tone="amber"
           icon={<CalendarClock className={ICO} strokeWidth={1.8} />}
-          onClick={() => {
-            setDailyCategory("followupsToday");
-            navigate("daily");
-          }}
+          onClick={() => openDaily("followupsToday")}
         />
         <KpiCard
           index={k++}
@@ -620,10 +672,7 @@ export function Dashboard() {
           sub="Open follow-up queue"
           tone="red"
           icon={<TriangleAlert className={ICO} strokeWidth={1.8} />}
-          onClick={() => {
-            setDailyCategory("followupsOverdue");
-            navigate("daily");
-          }}
+          onClick={() => openDaily("followupsOverdue")}
         />
         {stats.byFloor.slice(0, 2).map((floor) => (
           <KpiCard
@@ -799,10 +848,7 @@ export function Dashboard() {
             <li>
               <button
                 type="button"
-                onClick={() => {
-                  setDailyCategory("followupsOverdue");
-                  navigate("daily");
-                }}
+                onClick={() => openDaily("followupsOverdue")}
               >
                 <i className="dg-dot dg-tone-red" />
                 <span>{followOverLabel}</span>
@@ -812,10 +858,7 @@ export function Dashboard() {
             <li>
               <button
                 type="button"
-                onClick={() => {
-                  setDailyCategory("followupsToday");
-                  navigate("daily");
-                }}
+                onClick={() => openDaily("followupsToday")}
               >
                 <i className="dg-dot dg-tone-amber" />
                 <span>{followLabel}</span>
@@ -826,10 +869,7 @@ export function Dashboard() {
               <li>
                 <button
                   type="button"
-                  onClick={() => {
-                    setDailyCategory("overdue");
-                    navigate("daily");
-                  }}
+                  onClick={() => openDaily("overdue")}
                 >
                   <i className="dg-dot dg-tone-blue" />
                   <span>Overdue Payments</span>
@@ -841,10 +881,7 @@ export function Dashboard() {
           <button
             type="button"
             className="dg-cta"
-            onClick={() => {
-              setDailyCategory("followupsToday");
-              navigate("daily");
-            }}
+            onClick={() => openDaily("followupsToday")}
           >
             View Follow-Ups <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
           </button>
@@ -878,14 +915,13 @@ export function Dashboard() {
                 role="row"
                 className="dg-tr dg-row"
                 style={{ animationDelay: `${700 + i * 60}ms` }}
-                onClick={() => {
-                  setDailyCategory(
+                onClick={() =>
+                  openDaily(
                     u.state.label === "Overdue"
                       ? "followupsOverdue"
                       : "followupsToday"
-                  );
-                  navigate("daily");
-                }}
+                  )
+                }
               >
                 <span className="dg-who">
                   <i className="dg-avatar">{initials(u.name)}</i>
@@ -934,10 +970,7 @@ export function Dashboard() {
             <button
               type="button"
               className="dg-tile"
-              onClick={() => {
-                setDailyCategory("followupsToday");
-                navigate("daily");
-              }}
+              onClick={() => openDaily("followupsToday")}
             >
               <span className="dg-tile-ico dg-tone-cyan">
                 <CalendarClock className="h-6 w-6" strokeWidth={2} />
