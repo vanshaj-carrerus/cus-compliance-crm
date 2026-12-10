@@ -11,6 +11,7 @@ import {
 import { Building2, CalendarDays, CircleDot, Briefcase, UserRound } from "lucide-react";
 import { useCrm } from "../CrmProvider";
 import { FilterGroup } from "../FiltersBar";
+import { ColumnsMenu } from "../ColumnVisibility";
 import {
   CrmTable,
   FullscreenButton,
@@ -1503,6 +1504,7 @@ export function AssignedCompliance() {
                 >
                   ➕ Add Row (Bottom)
                 </button>
+                <ColumnsMenu />
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"

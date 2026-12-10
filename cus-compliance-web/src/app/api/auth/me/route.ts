@@ -8,6 +8,11 @@ import {
 import { normalizeFeatures } from "@/lib/features";
 import { normalizeRole } from "@/lib/roles";
 import { corsPreflightResponse, jsonWithCors } from "@/lib/cors";
+import {
+  devAccountFeatures,
+  findDevAccountById,
+  isDevAuthEnabled,
+} from "@/lib/dev-auth";
 
 export async function OPTIONS(request: Request) {
   return corsPreflightResponse(request);
@@ -29,6 +34,25 @@ export async function GET(request: Request) {
         { authenticated: false },
         { status: 401 }
       );
+    }
+
+    // Local-dev accounts live in memory (never in MongoDB); localhost + `next dev` only.
+    if (isDevAuthEnabled(request)) {
+      const dev = findDevAccountById(session.sub);
+      if (dev && dev.email === session.email) {
+        return jsonWithCors(request, {
+          authenticated: true,
+          user: {
+            id: dev.id,
+            email: dev.email,
+            name: dev.name,
+            role: dev.role,
+            status: "active",
+            features: devAccountFeatures(dev),
+          },
+          source: "dev",
+        });
+      }
     }
 
     const hasJwtFeatures = Array.isArray(session.features);

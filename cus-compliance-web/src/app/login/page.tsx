@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Loader2, ShieldCheck } from "lucide-react";
@@ -27,6 +27,39 @@ export default function LoginPage() {
     clearAuthCache();
     clearCrmCache();
   }, []);
+
+  // LOCAL DEV ONLY: `next dev` on localhost. In production builds NODE_ENV is
+  // "production", so this whole feature (and its API route) is inert.
+  const isLocalDev = useSyncExternalStore(
+    () => () => {},
+    () =>
+      process.env.NODE_ENV === "development" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname),
+    () => false
+  );
+  const [devEmail, setDevEmail] = useState("");
+  const [devPassword, setDevPassword] = useState("");
+
+  const devLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    resetMessages();
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/dev-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: devEmail, password: devPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Dev login failed");
+      router.replace("/dashboard");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Dev login failed");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const resetMessages = () => {
     setError("");
@@ -260,6 +293,63 @@ export default function LoginPage() {
               : "Sign in or create an account"}
           </p>
         </div>
+
+        {process.env.NODE_ENV === "development" && isLocalDev && (
+          <form
+            onSubmit={devLogin}
+            className="mb-6 space-y-3 rounded-[var(--radius)] border border-dashed border-primary/50 bg-secondary p-4"
+          >
+            <div className="text-xs font-bold uppercase tracking-widest text-primary">
+              Local dev sign in · no email code
+            </div>
+            <div className="flex gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setDevEmail("admin@localhost.dev");
+                  setDevPassword("admin123");
+                }}
+                className="rounded-full border border-border px-3 py-1 font-semibold text-primary hover:bg-card"
+              >
+                Admin
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDevEmail("user@localhost.dev");
+                  setDevPassword("user123");
+                }}
+                className="rounded-full border border-border px-3 py-1 font-semibold text-primary hover:bg-card"
+              >
+                User
+              </button>
+            </div>
+            <input
+              type="email"
+              required
+              value={devEmail}
+              onChange={(e) => setDevEmail(e.target.value)}
+              placeholder="Dev email"
+              className="login-field w-full rounded-[var(--radius)] border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+            />
+            <input
+              type="password"
+              required
+              value={devPassword}
+              onChange={(e) => setDevPassword(e.target.value)}
+              placeholder="Dev password"
+              className="login-field w-full rounded-[var(--radius)] border border-border bg-input px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="login-submit flex w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60"
+            >
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              Dev sign in
+            </button>
+          </form>
+        )}
 
         <div className="login-stepper mb-6 flex items-center justify-between gap-3 rounded-full border border-border bg-secondary px-3.5 py-2 text-xs font-bold text-primary">
           <span className="inline-flex items-center gap-1.5">

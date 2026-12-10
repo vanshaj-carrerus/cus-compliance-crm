@@ -8,6 +8,11 @@ import {
   type CrmFeature,
 } from "@/lib/features";
 import { normalizeRole, type UserRole } from "@/lib/roles";
+import {
+  devAccountFeatures,
+  findDevAccountById,
+  isDevAuthEnabled,
+} from "@/lib/dev-auth";
 
 export type AuthUser = {
   id: string;
@@ -23,6 +28,24 @@ export async function loadSessionUser(
 ): Promise<{ session: SessionPayload; user: AuthUser } | null> {
   const session = await getSessionFromRequest(req);
   if (!session) return null;
+
+  // Local-dev accounts live in memory (never in MongoDB); localhost + `next dev` only.
+  if (isDevAuthEnabled(req)) {
+    const dev = findDevAccountById(session.sub);
+    if (dev && dev.email === session.email) {
+      return {
+        session: { ...session, role: dev.role },
+        user: {
+          id: dev.id,
+          email: dev.email,
+          name: dev.name,
+          role: dev.role,
+          status: "active",
+          features: devAccountFeatures(dev),
+        },
+      };
+    }
+  }
 
   await connectDB();
   const doc = await User.findById(session.sub).lean();

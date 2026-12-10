@@ -10,6 +10,7 @@ const PUBLIC_API_PREFIXES = [
   "/api/auth/send-code",
   "/api/auth/verify-code",
   "/api/auth/login",
+  "/api/auth/dev-login", // 404s outside `next dev` on localhost
   "/api/auth/set-password",
   "/api/auth/reset-password",
   "/api/auth/logout",
