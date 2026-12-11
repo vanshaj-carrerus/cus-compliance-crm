@@ -666,6 +666,51 @@ export function MasterSheet() {
     setBulkSelected(next);
   };
 
+  // ---- Drag-to-check on the checkbox column ----
+  // Press on a row's checkbox and drag up/down to check (or uncheck) every row
+  // passed over. The state applied is the opposite of the first row's state,
+  // and it is recomputed from a snapshot so dragging back shrinks the range.
+  // Only touches `bulkSelected`; independent of the cell/row range selection.
+  const checkDragRef = useRef<{
+    anchor: number;
+    target: boolean;
+    base: Set<string>;
+  } | null>(null);
+
+  useEffect(() => {
+    const up = () => {
+      checkDragRef.current = null;
+    };
+    window.addEventListener("mouseup", up);
+    return () => window.removeEventListener("mouseup", up);
+  }, []);
+
+  const applyCheckDrag = (toRow: number) => {
+    const drag = checkDragRef.current;
+    if (!drag) return;
+    const from = Math.min(drag.anchor, toRow);
+    const to = Math.max(drag.anchor, toRow);
+    const next = new Set(drag.base);
+    for (let i = from; i <= to; i++) {
+      const id = String(list[i]?.id);
+      if (drag.target) next.add(id);
+      else next.delete(id);
+    }
+    setBulkSelected(next);
+  };
+
+  const beginCheckDrag = (rowIndex: number, e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); // no text selection while dragging
+    const id = String(list[rowIndex]?.id);
+    checkDragRef.current = {
+      anchor: rowIndex,
+      target: !bulkSelected.has(id),
+      base: new Set(bulkSelected),
+    };
+    applyCheckDrag(rowIndex);
+  };
+
   // ---- Google-Sheets-style range selection ----
   // `ranges` holds ranges committed by earlier Ctrl/Cmd-clicks; the range
   // currently being drawn (liveAnchor..liveFocus) is kept separate so it can
@@ -1764,6 +1809,7 @@ export function MasterSheet() {
                   data-id={c.id}
                   onDragOver={draggingId != null ? handleRowDragOver(c.id) : undefined}
                   onDrop={draggingId != null ? handleRowDrop(c.id) : undefined}
+                  onMouseEnter={() => applyCheckDrag(rowIndex)}
                 >
                   <td
                     className="row-head cursor-grab select-none text-center active:cursor-grabbing"
@@ -1788,9 +1834,13 @@ export function MasterSheet() {
                   >
                     {rowIndex + 1}
                   </td>
-                  <td className="freeze-check">
+                  <td
+                    className="freeze-check cursor-pointer"
+                    onMouseDown={(e) => beginCheckDrag(rowIndex, e)}
+                  >
                     <input
                       type="checkbox"
+                      style={{ pointerEvents: "none" }}
                       checked={bulkSelected.has(String(c.id))}
                       onChange={(e) =>
                         toggleSelect(String(c.id), e.target.checked)

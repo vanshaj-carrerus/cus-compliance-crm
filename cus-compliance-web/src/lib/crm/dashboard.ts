@@ -131,10 +131,22 @@ export interface FloorAmountStat {
   runawayLoss: number;
 }
 
+/** Candidate statuses shown as dashboard cards (besides "All"). */
+export const DASHBOARD_STATUSES = [
+  "Active",
+  "Fully Paid",
+  "Not Responding",
+  "Run Away",
+  "Job Gone",
+  "Cancelled",
+  "No Response",
+] as const;
+
+export type DashboardStatus = (typeof DASHBOARD_STATUSES)[number];
+
 export interface DashboardStats {
   total: number;
-  active: number;
-  inactive: number;
+  statusCounts: Record<DashboardStatus, number>;
   runaway: number;
   runawayLoss: number;
   totalFee: number;
@@ -164,18 +176,17 @@ export function computeDashboardStats(
     : candidates;
 
   const total = scoped.length;
-  // "Active" here means still being tracked and still owed money -
-  // Fully Paid/Cancelled are terminal (statusExcluded), Run Away gets its
-  // own dedicated stat below rather than counting as "active".
-  const active = scoped.filter(
-    (x) =>
-      !statusExcluded(x.status) &&
-      x.status !== "Run Away" &&
-      getRemaining(x) > 0
-  ).length;
-  const inactive = scoped.filter(
-    (x) => statusExcluded(x.status) || getRemaining(x) <= 0
-  ).length;
+  // Pure status counts - same rule the Master Sheet status filter uses
+  // (a blank status displays as "Active").
+  const countStatus = (status: string) =>
+    scoped.filter((x) =>
+      status === "Active"
+        ? !x.status || x.status === "Active"
+        : x.status === status
+    ).length;
+  const statusCounts = Object.fromEntries(
+    DASHBOARD_STATUSES.map((s) => [s, countStatus(s)])
+  ) as Record<DashboardStatus, number>;
   const runawayCandidates = scoped.filter((x) => x.status === "Run Away");
   const runaway = runawayCandidates.length;
   const runawayLoss = runawayCandidates.reduce(
@@ -303,8 +314,7 @@ export function computeDashboardStats(
 
   return {
     total,
-    active,
-    inactive,
+    statusCounts,
     runaway,
     runawayLoss,
     totalFee,

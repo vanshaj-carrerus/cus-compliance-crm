@@ -486,10 +486,15 @@ export function Compliance() {
           <tbody>
             {rows.length ? (
               rows.map((x, rowIdx) => (
-                <tr key={x.id} className={bulk.isSelected(x.id) ? "bulk-selected" : ""}>
+                <tr
+                  key={x.id}
+                  className={bulk.isSelected(x.id) ? "bulk-selected" : ""}
+                  onMouseEnter={() => bulk.dragEnter(rowIdx)}
+                >
                   <BulkRowCheck
                     checked={bulk.isSelected(x.id)}
                     onToggle={(v) => bulk.toggleOne(x.id, v)}
+                    onDragStart={(e) => bulk.beginDrag(rowIdx, e)}
                   />
                   {orderedColumns.map((col, colIdx) => (
                     <td

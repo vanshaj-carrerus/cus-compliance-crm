@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useCrm } from "./CrmProvider";
 import {
   addDays,
@@ -32,6 +32,65 @@ export const BULK_COL_WIDTH: React.CSSProperties = {
 };
 
 /**
+ * Drag-to-check for a checkbox column: press on one row's checkbox and drag
+ * up/down to check (or uncheck) every row passed over. The state applied is
+ * the opposite of the first row's, and it is recomputed from a snapshot so
+ * dragging back shrinks the range. Only reads/writes the selection Set; rows
+ * outside `ids` (e.g. hidden by a filter) are never touched.
+ *
+ * Wire-up: `begin(index, e)` on the checkbox cell's mousedown and
+ * `enter(index)` on the row's mouseenter.
+ */
+export function useCheckDrag(
+  ids: string[],
+  selected: Set<string>,
+  setSelected: (s: Set<string>) => void
+) {
+  const dragRef = useRef<{
+    anchor: number;
+    target: boolean;
+    base: Set<string>;
+  } | null>(null);
+
+  useEffect(() => {
+    const up = () => {
+      dragRef.current = null;
+    };
+    window.addEventListener("mouseup", up);
+    return () => window.removeEventListener("mouseup", up);
+  }, []);
+
+  const apply = (toRow: number) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const from = Math.min(drag.anchor, toRow);
+    const to = Math.max(drag.anchor, toRow);
+    const next = new Set(drag.base);
+    for (let i = from; i <= to; i++) {
+      const id = ids[i];
+      if (id === undefined) continue;
+      if (drag.target) next.add(id);
+      else next.delete(id);
+    }
+    setSelected(next);
+  };
+
+  return {
+    begin: (index: number, e: React.MouseEvent) => {
+      if (e.button !== 0 || ids[index] === undefined) return;
+      e.preventDefault(); // no text selection while dragging
+      dragRef.current = {
+        anchor: index,
+        target: !selected.has(ids[index]),
+        base: new Set(selected),
+      };
+      apply(index);
+    },
+    enter: (index: number) => apply(index),
+  };
+}
+
+/**
  * Selection state for a sheet's checkbox column, shared by every page that
  * offers bulk actions. `visibleIds` is what the page currently lists - the
  * "select all" box and the actions only ever touch those rows, so a candidate
@@ -43,6 +102,7 @@ export function useBulkSelection(
   visibleIds: number[]
 ) {
   const visible = visibleIds.map(String);
+  const drag = useCheckDrag(visible, selected, setSelected);
   const selectedVisible = visible.filter((id) => selected.has(id));
   const allChecked = visible.length > 0 && selectedVisible.length === visible.length;
   const someChecked = selectedVisible.length > 0 && !allChecked;
@@ -64,6 +124,9 @@ export function useBulkSelection(
     isSelected: (id: number | string) => selected.has(String(id)),
     toggleOne,
     toggleAll,
+    /** Drag-to-check: see useCheckDrag. */
+    beginDrag: drag.begin,
+    dragEnter: drag.enter,
     allChecked,
     someChecked,
     selectedIds: new Set(selectedVisible),
@@ -97,20 +160,29 @@ export function BulkHeaderCheck({
   );
 }
 
-/** Per-row checkbox cell. */
+/**
+ * Per-row checkbox cell. With `onDragStart` the whole cell takes the mouse
+ * (so a press can start a drag-to-check); without it, behaves as before.
+ */
 export function BulkRowCheck({
   checked,
   onToggle,
+  onDragStart,
 }: {
   checked: boolean;
   onToggle: (checked: boolean) => void;
+  onDragStart?: (e: React.MouseEvent) => void;
 }) {
   return (
-    <td style={BULK_COL_WIDTH}>
+    <td
+      style={onDragStart ? { ...BULK_COL_WIDTH, cursor: "pointer" } : BULK_COL_WIDTH}
+      onMouseDown={onDragStart}
+    >
       <input
         type="checkbox"
         aria-label="Select row"
         checked={checked}
+        style={onDragStart ? { pointerEvents: "none" } : undefined}
         onChange={(e) => onToggle(e.target.checked)}
       />
     </td>

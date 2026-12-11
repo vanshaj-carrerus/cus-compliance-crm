@@ -12,6 +12,7 @@ import { Building2, CalendarDays, CircleDot, Briefcase, UserRound } from "lucide
 import { useCrm } from "../CrmProvider";
 import { FilterGroup } from "../FiltersBar";
 import { ColumnsMenu } from "../ColumnVisibility";
+import { useCheckDrag } from "../BulkSelect";
 import {
   CrmTable,
   FullscreenButton,
@@ -37,7 +38,7 @@ type Row = {
   floor: string;
   month: string; // YYYY-MM
   offerAmount: number | null;
-  employmentType: string; // "" | "Full Time" | "Contract"
+  employmentType: string; // free text, "" = not set
   startDate: string; // YYYY-MM-DD
   assignedTo: string;
   createdBy: string;
@@ -78,7 +79,6 @@ const noFilters: Filters = {
   month: "",
   type: "",
 };
-const TYPES = ["Full Time", "Contract"] as const;
 
 const inputCls =
   "rounded-[var(--radius)] border border-border bg-input px-3 py-2 text-sm text-foreground outline-none focus:border-primary";
@@ -195,13 +195,7 @@ const GRID_COLS: GridCol[] = [
   {
     key: "employmentType",
     getText: (r) => r.employmentType,
-    parse: (v) => {
-      const s = v.toLowerCase().replace(/[^a-z]/g, "");
-      if (!s) return "";
-      if (s === "ft" || s.startsWith("full")) return "Full Time";
-      if (s.startsWith("contract")) return "Contract";
-      return null;
-    },
+    parse: (v) => clean(v, 60),
   },
   {
     key: "startDate",
@@ -374,19 +368,14 @@ function fieldInputs(
     {
       label: "Full Time / Contract",
       input: (
-        <select
+        <input
+          maxLength={60}
           value={draft.employmentType}
           onChange={(e) => onChange({ employmentType: e.target.value })}
           className={cls}
+          placeholder="Full time / contract"
           aria-label="Full time or contract"
-        >
-          <option value="">Not set</option>
-          {TYPES.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
+        />
       ),
     },
     {
@@ -579,6 +568,7 @@ export function AssignedCompliance() {
       status: uniq(rows.map((r) => r.complianceStatus)),
       floor: uniq(rows.map((r) => r.floor)),
       month: uniq(rows.map((r) => r.month)).sort().reverse(),
+      type: uniq(rows.map((r) => r.employmentType)),
     };
   }, [rows, assignableUsers]);
   const filtersActive = Object.values(filters).some(Boolean);
@@ -608,6 +598,8 @@ export function AssignedCompliance() {
       else next.add(id);
       return next;
     });
+
+  const checkDrag = useCheckDrag(visibleIds, selected, setSelected);
 
   const toggleAllVisible = () =>
     setSelected((prev) => {
@@ -1578,7 +1570,7 @@ export function AssignedCompliance() {
                   onChange={(e) => setFilter("type", e.target.value)}
                 >
                   <option value="">All</option>
-                  {TYPES.map((v) => (
+                  {options.type.map((v) => (
                     <option key={v} value={v}>
                       {v}
                     </option>
@@ -1711,7 +1703,7 @@ export function AssignedCompliance() {
                     const sel = (col: number) =>
                       isCellSelected(rowIndex, col) ? "cell-selected" : "";
                     return (
-                      <tr key={r.id}>
+                      <tr key={r.id} onMouseEnter={() => checkDrag.enter(rowIndex)}>
                         <td
                           className="cursor-pointer select-none text-center text-xs text-muted"
                           onMouseDown={(e) => beginRowSelect(rowIndex, e)}
@@ -1720,9 +1712,13 @@ export function AssignedCompliance() {
                         >
                           {rowIndex + 1}
                         </td>
-                        <td>
+                        <td
+                          className="cursor-pointer"
+                          onMouseDown={(e) => checkDrag.begin(rowIndex, e)}
+                        >
                           <input
                             type="checkbox"
+                            style={{ pointerEvents: "none" }}
                             aria-label={`Select ${r.name || "blank row"}`}
                             checked={selected.has(r.id)}
                             onChange={() => toggleOne(r.id)}
@@ -1819,20 +1815,11 @@ export function AssignedCompliance() {
                           onMouseEnter={() => extendCellSelect(rowIndex, 6)}
                           className={sel(6)}
                         >
-                          <select
-                            className="sheet-cell"
+                          <CellInput
+                            cellKey={`${r.id}-type-${resetTick}`}
                             value={r.employmentType}
-                            onChange={(e) =>
-                              void updateField(r.id, "employmentType", e.target.value)
-                            }
-                          >
-                            <option value="">-</option>
-                            {TYPES.map((t) => (
-                              <option key={t} value={t}>
-                                {t}
-                              </option>
-                            ))}
-                          </select>
+                            onCommit={save("employmentType")}
+                          />
                         </td>
                         <td
                           data-row={rowIndex}

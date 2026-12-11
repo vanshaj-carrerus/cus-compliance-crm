@@ -10,8 +10,9 @@ export const PHONE_MAX = 40;
 export const STATUS_MAX = 60;
 export const FLOOR_MAX = 60;
 
-export const EMPLOYMENT_TYPES = ["Full Time", "Contract"] as const;
-export type EmploymentType = "" | (typeof EMPLOYMENT_TYPES)[number];
+/** Free text (e.g. "Full Time", "Contract", "Part Time"...). */
+export const EMPLOYMENT_MAX = 60;
+export type EmploymentType = string;
 
 export type AssignedCandidateLean = {
   _id: unknown;
@@ -134,11 +135,7 @@ export function parseAssignedFields(
     }
   }
   if (body.employmentType !== undefined) {
-    const t = String(body.employmentType ?? "").trim();
-    if (t && !(EMPLOYMENT_TYPES as readonly string[]).includes(t)) {
-      return { error: "Type must be Full Time or Contract" };
-    }
-    f.employmentType = t as EmploymentType;
+    f.employmentType = cleanText(body.employmentType, EMPLOYMENT_MAX);
   }
   if (body.startDate !== undefined) {
     const d = String(body.startDate ?? "").trim();

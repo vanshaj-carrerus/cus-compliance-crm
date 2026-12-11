@@ -553,10 +553,15 @@ export function PaymentTarget() {
               rows.map((x, rowIdx) => {
                 const row: Row = { x, due: getDueForMonth(x, d), pri: priority(x, d) };
                 return (
-                  <tr key={x.id} className={bulk.isSelected(x.id) ? "bulk-selected" : ""}>
+                  <tr
+                    key={x.id}
+                    className={bulk.isSelected(x.id) ? "bulk-selected" : ""}
+                    onMouseEnter={() => bulk.dragEnter(rowIdx)}
+                  >
                     <BulkRowCheck
                       checked={bulk.isSelected(x.id)}
                       onToggle={(v) => bulk.toggleOne(x.id, v)}
+                      onDragStart={(e) => bulk.beginDrag(rowIdx, e)}
                     />
                     {orderedColumns.map((col, colIdx) => {
                       const cls =

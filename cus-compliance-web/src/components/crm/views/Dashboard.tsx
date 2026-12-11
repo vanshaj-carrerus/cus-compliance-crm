@@ -15,8 +15,13 @@ import {
   TriangleAlert,
   UserCheck,
   Users,
-  UserX,
   Wallet,
+  BadgeCheck,
+  PhoneOff,
+  Briefcase,
+  Ban,
+  MessageSquareOff,
+  type LucideIcon,
   HandCoins,
   CreditCard,
   Zap,
@@ -38,11 +43,28 @@ import {
   computeDashboardStats,
   type DashboardPeriod,
   type DashboardPeriodMode,
+  type DashboardStatus,
 } from "@/lib/crm";
 
 type Tone = "blue" | "green" | "amber" | "red" | "violet" | "cyan";
 
 const ICO = "h-[22px] w-[22px]";
+
+/** One card per candidate status, in the same order as the status filter. */
+const STATUS_CARDS: {
+  status: DashboardStatus;
+  label: string;
+  tone: Tone;
+  Icon: LucideIcon;
+}[] = [
+  { status: "Active", label: "Active", tone: "green", Icon: UserCheck },
+  { status: "Fully Paid", label: "Fully Paid", tone: "green", Icon: BadgeCheck },
+  { status: "Not Responding", label: "Not Responding", tone: "amber", Icon: PhoneOff },
+  { status: "Run Away", label: "Run Away", tone: "amber", Icon: Footprints },
+  { status: "Job Gone", label: "Job Gone", tone: "red", Icon: Briefcase },
+  { status: "Cancelled", label: "Cancelled", tone: "cyan", Icon: Ban },
+  { status: "No Response", label: "No Response", tone: "violet", Icon: MessageSquareOff },
+];
 
 /** Entrance stagger: each block gets its own delay via a CSS variable. */
 const delay = (n: number) => ({ "--d": `${n}ms` }) as React.CSSProperties;
@@ -584,48 +606,46 @@ export function Dashboard() {
         )}
         <KpiCard
           index={k++}
-          label="Total Candidates"
+          label="All Candidates"
           value={stats.total}
-          sub={stats.filtered ? "Started in period" : "Open Master Sheet"}
+          sub={stats.filtered ? "Started in period" : "All statuses"}
           tone="blue"
           icon={<Users className={ICO} strokeWidth={1.8} />}
           onClick={() => openMaster()}
         />
-        <KpiCard
-          index={k++}
-          label="Active Candidates"
-          value={stats.active}
-          sub="Remaining balance"
-          tone="green"
-          icon={<UserCheck className={ICO} strokeWidth={1.8} />}
-          onClick={() => openMaster({ status: "Active" })}
-        />
-        <KpiCard
-          index={k++}
-          label="Inactive / Completed"
-          value={stats.inactive}
-          sub="Closed records"
-          tone="cyan"
-          icon={<UserX className={ICO} strokeWidth={1.8} />}
-          onClick={() => openMaster({ status: "Inactive" })}
-        />
-        <FloorKpiCard
-          index={k++}
-          label="Run Away Candidates"
-          value={runawayCount}
-          sub={`${runawayFloorLabel} · Run Away`}
-          tone="amber"
-          icon={<Footprints className={ICO} strokeWidth={1.8} />}
-          floors={floors}
-          floor={runawayFloor}
-          onFloorChange={setRunawayFloor}
-          onClick={() =>
-            openMaster({
-              status: "Run Away",
-              ...(runawayFloor ? { floor: runawayFloor } : {}),
-            })
-          }
-        />
+        {STATUS_CARDS.map(({ status, label, tone, Icon }) =>
+          status === "Run Away" ? (
+            <FloorKpiCard
+              index={k++}
+              key={status}
+              label={label}
+              value={runawayCount}
+              sub={`${runawayFloorLabel} · Run Away`}
+              tone={tone}
+              icon={<Icon className={ICO} strokeWidth={1.8} />}
+              floors={floors}
+              floor={runawayFloor}
+              onFloorChange={setRunawayFloor}
+              onClick={() =>
+                openMaster({
+                  status: "Run Away",
+                  ...(runawayFloor ? { floor: runawayFloor } : {}),
+                })
+              }
+            />
+          ) : (
+            <KpiCard
+              index={k++}
+              key={status}
+              label={label}
+              value={stats.statusCounts[status]}
+              sub="Status"
+              tone={tone}
+              icon={<Icon className={ICO} strokeWidth={1.8} />}
+              onClick={() => openMaster({ status })}
+            />
+          )
+        )}
         {showAdminMetrics && (
           <FloorKpiCard
             index={k++}

@@ -596,10 +596,12 @@ export function DailyFollowUp({
                 <tr
                   key={id}
                   className={`${rowColorClass(c)} ${bulk.isSelected(id) ? "bulk-selected" : ""}`}
+                  onMouseEnter={() => bulk.dragEnter(rowIdx)}
                 >
                   <BulkRowCheck
                     checked={bulk.isSelected(id)}
                     onToggle={(v) => bulk.toggleOne(id, v)}
+                    onDragStart={(e) => bulk.beginDrag(rowIdx, e)}
                   />
                   {orderedColumns.map((col, colIdx) => {
                     const cls =

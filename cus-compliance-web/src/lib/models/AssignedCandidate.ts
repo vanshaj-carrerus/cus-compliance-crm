@@ -18,12 +18,8 @@ const AssignedCandidateSchema = new Schema(
     month: { type: String, default: "" },
     /** null = not set. */
     offerAmount: { type: Number, default: null, min: 0 },
-    /** "Full Time" | "Contract" | "" (not set). */
-    employmentType: {
-      type: String,
-      enum: ["", "Full Time", "Contract"],
-      default: "",
-    },
+    /** Free text, e.g. "Full Time" / "Contract" / anything; "" = not set. */
+    employmentType: { type: String, default: "", trim: true, maxlength: 60 },
     /** YYYY-MM-DD, or "" when not set. */
     startDate: { type: String, default: "" },
     /** Compliance user's display name. Empty string = not assigned yet. */
