@@ -111,7 +111,6 @@ const SETTING_KEYS: (keyof CrmSettings)[] = [
   "incentiveFrom",
   "incentiveTo",
   "workflowLastRun",
-  "lastDigestRead",
   "masterColumnConfig",
   "masterDensity",
   "masterFreezeMode",
@@ -420,7 +419,6 @@ export async function createCrmWorkbook(backup: CrmBackup): Promise<Blob> {
         "incentiveFrom",
         "incentiveTo",
         "workflowLastRun",
-        "lastDigestRead",
       ].includes(key)
         ? settings[key] ?? ""
         : JSON.stringify(settings[key] ?? null),
@@ -435,7 +433,6 @@ export async function createCrmWorkbook(backup: CrmBackup): Promise<Blob> {
             "targetMonth",
             "incentiveStart",
             "workflowLastRun",
-            "lastDigestRead",
           ].includes(key)
         )
           return "datetime";

@@ -211,7 +211,6 @@ export function defaultSettings(): CrmSettings {
     workflowLog: [],
     workflowState: {},
     workflowLastRun: "",
-    lastDigestRead: "",
     targetPaidMonthFilter: "",
     targetSortByDate: false,
   };

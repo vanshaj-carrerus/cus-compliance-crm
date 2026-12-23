@@ -129,7 +129,6 @@ export interface CrmSettings {
   workflowLog: WorkflowLogEntry[];
   workflowState: Record<string, string>;
   workflowLastRun: string;
-  lastDigestRead: string;
   masterColumnConfig?: string[];
   masterDensity?: string;
   masterFreezeMode?: string;
